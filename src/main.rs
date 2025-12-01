@@ -1,4 +1,4 @@
-use pl_0::lexer::Lexer;
+use pl_0::{lexer::Lexer, parser::Parser};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -13,7 +13,8 @@ fn main() {
 
     let tokens = lexer.tokenize_all().expect("Failed to tokenize");
 
-    for token in tokens {
-        println!("{}", token);
-    }
+    let mut parser = Parser::new(tokens);
+    let program = parser.parse_program().expect("Failed to parse");
+
+    println!("{:#?}", program);
 }
