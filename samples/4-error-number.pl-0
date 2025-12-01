@@ -1,0 +1,6 @@
+/* Test error: number too long */
+var x;
+begin
+   x := 123456
+end.
+

@@ -1,0 +1,6 @@
+/* Test error: name too long */
+var averylongname12;
+begin
+   averylongname12 := 5
+end.
+
