@@ -60,10 +60,9 @@ impl<'a> Lexer<'a> {
     }
 
     fn skip_comment(&mut self) {
-        // assumes "/*" just consumed
         while let Some(ch) = self.advance() {
             if ch == '*' && self.peek() == Some('/') {
-                self.advance(); // consume '/'
+                self.advance();
                 break;
             }
         }
@@ -102,8 +101,8 @@ impl<'a> Lexer<'a> {
 
         // Comments
         if ch == '/' && self.chars.get(self.pos + 1) == Some(&'*') {
-            self.advance(); // '/'
-            self.advance(); // '*'
+            self.advance();
+            self.advance();
             self.skip_comment();
             return self.next_token();
         }

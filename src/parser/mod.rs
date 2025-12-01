@@ -46,20 +46,23 @@ impl Parser {
 
     pub fn parse_program(&mut self) -> Result<Program, Error> {
         let block = self.parse_block()?;
-        // expect "."
-        let tok = self.peek().ok_or_else(|| Error {
+
+        let token = self.peek().ok_or_else(|| Error {
             message: "Expected '.' at end of program".into(),
             line: 0,
             column: 0,
         })?;
-        if tok.kind != TokenKind::Period {
+
+        if token.kind != TokenKind::Period {
             return Err(Error {
                 message: "Expected '.' at end of program".into(),
-                line: tok.line,
-                column: tok.column,
+                line: token.line,
+                column: token.column,
             });
         }
+
         self.advance();
+
         Ok(Program::Program(block))
     }
 
@@ -68,12 +71,11 @@ impl Parser {
         let mut vars = Vec::new();
         let mut procedures = Vec::new();
 
-        // [ const ... ; ]
         if matches!(self.peek().map(|t| &t.kind), Some(TokenKind::Const)) {
-            self.advance(); // const
+            self.advance();
+
             loop {
-                // ident "=" number
-                let ident_tok = match self.advance() {
+                let ident_token = match self.advance() {
                     Some(t) => t.clone(),
                     None => {
                         return Err(Error {
@@ -83,32 +85,37 @@ impl Parser {
                         });
                     }
                 };
-                let name = match ident_tok.kind {
+
+                let name = match ident_token.kind {
                     TokenKind::Ident(ref s) => s.clone(),
                     _ => {
                         return Err(Error {
                             message: "Expected identifier".into(),
-                            line: ident_tok.line,
-                            column: ident_tok.column,
+                            line: ident_token.line,
+                            column: ident_token.column,
                         });
                     }
                 };
+
                 self.expect_kind(&TokenKind::Equal)?;
-                let num_tok = self.advance().ok_or_else(|| Error {
+
+                let num_token = self.advance().ok_or_else(|| Error {
                     message: "Expected number".into(),
                     line: 0,
                     column: 0,
                 })?;
-                let value = match num_tok.kind {
+
+                let value = match num_token.kind {
                     TokenKind::Number(v) => v,
                     _ => {
                         return Err(Error {
                             message: "Expected number".into(),
-                            line: num_tok.line,
-                            column: num_tok.column,
+                            line: num_token.line,
+                            column: num_token.column,
                         });
                     }
                 };
+
                 consts.push((name, value));
 
                 if matches!(self.peek().map(|t| &t.kind), Some(TokenKind::Comma)) {
@@ -120,25 +127,27 @@ impl Parser {
             self.expect_kind(&TokenKind::Semicolon)?;
         }
 
-        // [ var ident {, ident} ; ]
         if matches!(self.peek().map(|t| &t.kind), Some(TokenKind::Var)) {
-            self.advance(); // var
+            self.advance();
+
             loop {
-                let ident_tok = self.advance().ok_or_else(|| Error {
+                let ident_token = self.advance().ok_or_else(|| Error {
                     message: "Expected identifier after var".into(),
                     line: 0,
                     column: 0,
                 })?;
-                let name = match &ident_tok.kind {
+
+                let name = match &ident_token.kind {
                     TokenKind::Ident(s) => s.clone(),
                     _ => {
                         return Err(Error {
                             message: "Expected identifier".into(),
-                            line: ident_tok.line,
-                            column: ident_tok.column,
+                            line: ident_token.line,
+                            column: ident_token.column,
                         });
                     }
                 };
+
                 vars.push(name);
 
                 if matches!(self.peek().map(|t| &t.kind), Some(TokenKind::Comma)) {
@@ -147,30 +156,36 @@ impl Parser {
                     break;
                 }
             }
+
             self.expect_kind(&TokenKind::Semicolon)?;
         }
 
-        // { procedure ident ; block ; }
         while matches!(self.peek().map(|t| &t.kind), Some(TokenKind::Procedure)) {
-            self.advance(); // procedure
-            let ident_tok = self.advance().ok_or_else(|| Error {
+            self.advance();
+
+            let ident_token = self.advance().ok_or_else(|| Error {
                 message: "Expected identifier after procedure".into(),
                 line: 0,
                 column: 0,
             })?;
-            let name = match &ident_tok.kind {
+
+            let name = match &ident_token.kind {
                 TokenKind::Ident(s) => s.clone(),
                 _ => {
                     return Err(Error {
                         message: "Expected identifier".into(),
-                        line: ident_tok.line,
-                        column: ident_tok.column,
+                        line: ident_token.line,
+                        column: ident_token.column,
                     });
                 }
             };
+
             self.expect_kind(&TokenKind::Semicolon)?;
+
             let block = self.parse_block()?;
+
             self.expect_kind(&TokenKind::Semicolon)?;
+
             procedures.push(Procedure { name, block });
         }
 
@@ -191,10 +206,9 @@ impl Parser {
         };
 
         match &tok.kind {
-            // ident := expression
             TokenKind::Ident(_) => {
-                let ident_tok = self.advance().unwrap().clone();
-                let name = match ident_tok.kind {
+                let ident_token = self.advance().unwrap().clone();
+                let name = match ident_token.kind {
                     TokenKind::Ident(s) => s,
                     _ => unreachable!(),
                 };
@@ -202,27 +216,25 @@ impl Parser {
                 let expr = self.parse_expression()?;
                 Ok(Statement::Assign { name, expr })
             }
-            // call ident
             TokenKind::Call => {
                 self.advance();
-                let ident_tok = self.advance().ok_or_else(|| Error {
+                let ident_token = self.advance().ok_or_else(|| Error {
                     message: "Expected identifier after call".into(),
                     line: 0,
                     column: 0,
                 })?;
-                let name = match &ident_tok.kind {
+                let name = match &ident_token.kind {
                     TokenKind::Ident(s) => s.clone(),
                     _ => {
                         return Err(Error {
                             message: "Expected identifier after call".into(),
-                            line: ident_tok.line,
-                            column: ident_tok.column,
+                            line: ident_token.line,
+                            column: ident_token.column,
                         });
                     }
                 };
                 Ok(Statement::Call(name))
             }
-            // begin statement {; statement} end
             TokenKind::Begin => {
                 self.advance();
                 let mut statements = Vec::new();
@@ -234,65 +246,74 @@ impl Parser {
                 self.expect_kind(&TokenKind::End)?;
                 Ok(Statement::Begin(statements))
             }
-            // if condition then statement [else statement]
             TokenKind::If => {
                 self.advance();
-                let cond = self.parse_condition()?;
+
+                let condition = self.parse_condition()?;
+
                 self.expect_kind(&TokenKind::Then)?;
+
                 let then_branch = Box::new(self.parse_statement()?);
+
                 let else_branch = if matches!(self.peek().map(|t| &t.kind), Some(TokenKind::Else)) {
                     self.advance();
                     Some(Box::new(self.parse_statement()?))
                 } else {
                     None
                 };
+
                 Ok(Statement::If {
-                    cond,
+                    cond: condition,
                     then_branch,
                     else_branch,
                 })
             }
-            // while condition do statement
             TokenKind::While => {
                 self.advance();
-                let cond = self.parse_condition()?;
+
+                let condition = self.parse_condition()?;
+
                 self.expect_kind(&TokenKind::Do)?;
+
                 let body = Box::new(self.parse_statement()?);
-                Ok(Statement::While { cond, body })
+
+                Ok(Statement::While {
+                    cond: condition,
+                    body,
+                })
             }
-            // read ident (called "in" in the example, but we use "read")
             TokenKind::Read => {
                 self.advance();
-                let ident_tok = self.advance().ok_or_else(|| Error {
+
+                let ident_token = self.advance().ok_or_else(|| Error {
                     message: "Expected identifier after read".into(),
                     line: 0,
                     column: 0,
                 })?;
-                let name = match &ident_tok.kind {
+
+                let name = match &ident_token.kind {
                     TokenKind::Ident(s) => s.clone(),
                     _ => {
                         return Err(Error {
                             message: "Expected identifier after read".into(),
-                            line: ident_tok.line,
-                            column: ident_tok.column,
+                            line: ident_token.line,
+                            column: ident_token.column,
                         });
                     }
                 };
+
                 Ok(Statement::Read(name))
             }
-            // write expression (called "out" in the example, but we use "write")
             TokenKind::Write => {
                 self.advance();
-                let expr = self.parse_expression()?;
-                Ok(Statement::Write(expr))
+                let expression = self.parse_expression()?;
+                Ok(Statement::Write(expression))
             }
-            // Empty statement
             _ => Ok(Statement::Empty),
         }
     }
 
     fn parse_condition(&mut self) -> Result<Condition, Error> {
-        // odd expression | expression rel-op expression
         if matches!(self.peek().map(|t| &t.kind), Some(TokenKind::Odd)) {
             self.advance();
             let expr = self.parse_expression()?;
@@ -300,13 +321,14 @@ impl Parser {
         }
 
         let left = self.parse_expression()?;
-        let tok = self.peek().ok_or_else(|| Error {
+
+        let token = self.peek().ok_or_else(|| Error {
             message: "Expected relational operator".into(),
             line: 0,
             column: 0,
         })?;
 
-        let op = match &tok.kind {
+        let op = match &token.kind {
             TokenKind::Equal => RelOp::Eq,
             TokenKind::NotEqual => RelOp::Neq,
             TokenKind::Less => RelOp::Lt,
@@ -315,19 +337,21 @@ impl Parser {
             TokenKind::GreaterEq => RelOp::Gte,
             _ => {
                 return Err(Error {
-                    message: format!("Expected relational operator, found {:?}", tok.kind),
-                    line: tok.line,
-                    column: tok.column,
+                    message: format!("Expected relational operator, found {:?}", token.kind),
+                    line: token.line,
+                    column: token.column,
                 });
             }
         };
+
         self.advance();
+
         let right = self.parse_expression()?;
+
         Ok(Condition::RelOp { left, op, right })
     }
 
     fn parse_expression(&mut self) -> Result<Expression, Error> {
-        // ["+"|"-"] term {("+"|"-") term}
         let sign = match self.peek().map(|t| &t.kind) {
             Some(TokenKind::Plus) => {
                 self.advance();
@@ -356,8 +380,11 @@ impl Parser {
                 TokenKind::Minus => AddOp::Minus,
                 _ => break,
             };
+
             self.advance();
+
             let term = self.parse_term()?;
+
             result = Expression::Binary {
                 left: Box::new(result),
                 op,
@@ -369,7 +396,6 @@ impl Parser {
     }
 
     fn parse_term(&mut self) -> Result<Term, Error> {
-        // factor {("*"|"/") factor}
         let first_factor = self.parse_factor()?;
         let mut result = Term::Factor(first_factor);
 
@@ -392,14 +418,13 @@ impl Parser {
     }
 
     fn parse_factor(&mut self) -> Result<Factor, Error> {
-        // ident | number | "(" expression ")"
-        let tok = self.peek().ok_or_else(|| Error {
+        let token = self.peek().ok_or_else(|| Error {
             message: "Expected factor".into(),
             line: 0,
             column: 0,
         })?;
 
-        match &tok.kind {
+        match &token.kind {
             TokenKind::Ident(_) => {
                 let t = self.advance().unwrap().clone();
                 if let TokenKind::Ident(s) = t.kind {
@@ -423,9 +448,9 @@ impl Parser {
                 Ok(Factor::Expr(Box::new(expr)))
             }
             _ => Err(Error {
-                message: format!("Expected factor, found {:?}", tok.kind),
-                line: tok.line,
-                column: tok.column,
+                message: format!("Expected factor, found {:?}", token.kind),
+                line: token.line,
+                column: token.column,
             }),
         }
     }
